@@ -229,6 +229,18 @@ Napi::Value SetSystemPrompt(const Napi::CallbackInfo& info) {
     return env.Undefined();
 }
 
+Napi::Value SetReasoningEnabled(const Napi::CallbackInfo& info) {
+    auto env = info.Env();
+
+    if (info.Length() < 1 || !info[0].IsBoolean()) {
+        Napi::TypeError::New(env, "Expected a boolean").ThrowAsJavaScriptException();
+        return env.Null();
+    }
+
+    session.setReasoningEnabled(info[0].As<Napi::Boolean>().Value());
+    return env.Undefined();
+}
+
 Napi::Value ClearContext(const Napi::CallbackInfo& info) {
     auto env = info.Env();
 
@@ -258,6 +270,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("generateChat", Napi::Function::New(env, GenerateChat));
     exports.Set("generateChatWithReasoning", Napi::Function::New(env, GenerateChatWithReasoning));
     exports.Set("setSystemPrompt", Napi::Function::New(env, SetSystemPrompt));
+    exports.Set("setReasoningEnabled", Napi::Function::New(env, SetReasoningEnabled));
     exports.Set("clearContext", Napi::Function::New(env, ClearContext));
     exports.Set("unloadModel", Napi::Function::New(env, UnloadModel));
     exports.Set("isLoaded", Napi::Function::New(env, IsLoaded));
