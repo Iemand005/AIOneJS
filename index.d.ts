@@ -20,6 +20,8 @@ export function generateChatWithReasoning(messages: ChatMessage[], maxTokens?: n
 
 export function setSystemPrompt(prompt: string): void;
 
+export function setReasoningEnabled(enabled: boolean): void;
+
 export function clearContext(): void;
 
 export function unloadModel(): void;
