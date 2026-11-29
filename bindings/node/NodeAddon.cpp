@@ -58,6 +58,18 @@ Napi::Value Generate(const Napi::CallbackInfo& info) {
     }
 }
 
+Napi::Value SetSystemPrompt(const Napi::CallbackInfo& info) {
+    auto env = info.Env();
+
+    if (info.Length() < 1 || !info[0].IsString()) {
+        Napi::TypeError::New(env, "Expected a system prompt string").ThrowAsJavaScriptException();
+        return env.Null();
+    }
+
+    session.setSystemPrompt(info[0].As<Napi::String>().Utf8Value());
+    return env.Undefined();
+}
+
 Napi::Value UnloadModel(const Napi::CallbackInfo& info) {
     session.unloadModel();
     return info.Env().Undefined();
@@ -70,6 +82,7 @@ Napi::Value IsLoaded(const Napi::CallbackInfo& info) {
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("loadModel", Napi::Function::New(env, LoadModel));
     exports.Set("generate", Napi::Function::New(env, Generate));
+    exports.Set("setSystemPrompt", Napi::Function::New(env, SetSystemPrompt));
     exports.Set("unloadModel", Napi::Function::New(env, UnloadModel));
     exports.Set("isLoaded", Napi::Function::New(env, IsLoaded));
     return exports;
