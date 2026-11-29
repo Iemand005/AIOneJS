@@ -1,4 +1,4 @@
-const backend = process.env.AIONE_NODE_BACKEND === "vulkan" ? "Release-Vulkan" : "Release";
+const backend = process.env.AIONE_NODE_BACKEND === "cpu" ? "Release" : "Release-Vulkan";
 
 const native = require(`./build/${backend}/AIOneNode.node`);
 
