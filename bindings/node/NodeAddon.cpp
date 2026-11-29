@@ -1,6 +1,9 @@
 #include <napi.h>
 
+#include <chrono>
+#include <ctime>
 #include <exception>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -9,6 +12,17 @@
 namespace {
 
 AIOne::ModelSession session;
+
+void LogException(const char* operation, const std::exception& e) {
+    std::ofstream log("aione-node-errors.log", std::ios::app);
+    if (!log.is_open()) return;
+
+    std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    std::string timestamp = std::ctime(&now);
+    if (!timestamp.empty() && timestamp.back() == '\n') timestamp.pop_back();
+
+    log << "[" << timestamp << "] " << operation << ": " << e.what() << '\n';
+}
 
 Napi::Object MakeGenerationResult(Napi::Env env, const TextGenResult& result) {
     auto object = Napi::Object::New(env);
@@ -30,6 +44,7 @@ Napi::Value LoadModel(const Napi::CallbackInfo& info) {
     try {
         session.loadModel(info[0].As<Napi::String>().Utf8Value());
     } catch (const std::exception& e) {
+        LogException("native call", e);
         Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
         return env.Null();
     }
@@ -61,6 +76,7 @@ Napi::Value Generate(const Napi::CallbackInfo& info) {
         auto result = session.generate(prompt, maxTokens);
         return Napi::String::New(env, result.output.content);
     } catch (const std::exception& e) {
+        LogException("native call", e);
         Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
         return env.Null();
     }
@@ -90,6 +106,7 @@ Napi::Value GenerateWithReasoning(const Napi::CallbackInfo& info) {
         auto result = session.generate(prompt, maxTokens);
         return MakeGenerationResult(env, result);
     } catch (const std::exception& e) {
+        LogException("native call", e);
         Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
         return env.Null();
     }
@@ -151,6 +168,7 @@ Napi::Value GenerateChat(const Napi::CallbackInfo& info) {
         auto result = session.generateChat(messages, maxTokens);
         return Napi::String::New(env, result.output.content);
     } catch (const std::exception& e) {
+        LogException("native call", e);
         Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
         return env.Null();
     }
@@ -212,6 +230,7 @@ Napi::Value GenerateChatWithReasoning(const Napi::CallbackInfo& info) {
         auto result = session.generateChat(messages, maxTokens);
         return MakeGenerationResult(env, result);
     } catch (const std::exception& e) {
+        LogException("native call", e);
         Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
         return env.Null();
     }
@@ -247,6 +266,7 @@ Napi::Value ClearContext(const Napi::CallbackInfo& info) {
     try {
         session.clearContext();
     } catch (const std::exception& e) {
+        LogException("native call", e);
         Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
         return env.Null();
     }
