@@ -11,6 +11,8 @@ export function generateChat(messages: ChatMessage[], maxTokens?: number): strin
 
 export function setSystemPrompt(prompt: string): void;
 
+export function clearContext(): void;
+
 export function unloadModel(): void;
 
 export function isLoaded(): boolean;

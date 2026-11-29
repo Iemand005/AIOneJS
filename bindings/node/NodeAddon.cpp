@@ -132,6 +132,19 @@ Napi::Value SetSystemPrompt(const Napi::CallbackInfo& info) {
     return env.Undefined();
 }
 
+Napi::Value ClearContext(const Napi::CallbackInfo& info) {
+    auto env = info.Env();
+
+    try {
+        session.clearContext();
+    } catch (const std::exception& e) {
+        Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
+        return env.Null();
+    }
+
+    return env.Undefined();
+}
+
 Napi::Value UnloadModel(const Napi::CallbackInfo& info) {
     session.unloadModel();
     return info.Env().Undefined();
@@ -146,6 +159,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("generate", Napi::Function::New(env, Generate));
     exports.Set("generateChat", Napi::Function::New(env, GenerateChat));
     exports.Set("setSystemPrompt", Napi::Function::New(env, SetSystemPrompt));
+    exports.Set("clearContext", Napi::Function::New(env, ClearContext));
     exports.Set("unloadModel", Napi::Function::New(env, UnloadModel));
     exports.Set("isLoaded", Napi::Function::New(env, IsLoaded));
     return exports;
