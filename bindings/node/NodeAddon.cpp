@@ -74,7 +74,7 @@ Napi::Value GenerateChat(const Napi::CallbackInfo& info) {
     }
 
     auto messagesValue = info[0].As<Napi::Array>();
-    std::vector<AIOne::Message> messages;
+    std::vector<Message> messages;
 
     for (uint32_t i = 0; i < messagesValue.Length(); ++i) {
         Napi::Value item = messagesValue[i];
@@ -97,9 +97,9 @@ Napi::Value GenerateChat(const Napi::CallbackInfo& info) {
         auto contentText = content.As<Napi::String>().Utf8Value();
 
         if (roleText == "user")
-            messages.emplace_back(AIOne::Role::User, contentText);
+            messages.emplace_back(Role::User, contentText);
         else if (roleText == "assistant")
-            messages.emplace_back(AIOne::Role::Assistant, contentText);
+            messages.emplace_back(Role::Assistant, contentText);
         else {
             Napi::TypeError::New(env, "Expected role to be 'user' or 'assistant'").ThrowAsJavaScriptException();
             return env.Null();
