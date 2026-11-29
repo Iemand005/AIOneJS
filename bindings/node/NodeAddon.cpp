@@ -11,10 +11,6 @@ AIOne::ModelSession session;
 
 }
 
-Napi::String Hello(const Napi::CallbackInfo& info) {
-    return Napi::String::New(info.Env(), "Hello from C++");
-}
-
 Napi::Value LoadModel(const Napi::CallbackInfo& info) {
     auto env = info.Env();
 
@@ -72,7 +68,6 @@ Napi::Value IsLoaded(const Napi::CallbackInfo& info) {
 }
 
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
-    exports.Set("hello", Napi::Function::New(env, Hello));
     exports.Set("loadModel", Napi::Function::New(env, LoadModel));
     exports.Set("generate", Napi::Function::New(env, Generate));
     exports.Set("unloadModel", Napi::Function::New(env, UnloadModel));

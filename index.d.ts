@@ -1,5 +1,3 @@
-export function hello(): string;
-
 export function loadModel(path: string): void;
 
 export function generate(prompt: string, maxTokens?: number): string;
