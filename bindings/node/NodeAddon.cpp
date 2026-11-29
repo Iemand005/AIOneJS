@@ -10,6 +10,13 @@ namespace {
 
 AIOne::ModelSession session;
 
+Napi::Object MakeGenerationResult(Napi::Env env, const TextGenResult& result) {
+    auto object = Napi::Object::New(env);
+    object.Set("output", Napi::String::New(env, result.output.content));
+    object.Set("reasoning", Napi::String::New(env, result.reasoning.content));
+    return object;
+}
+
 }
 
 Napi::Value LoadModel(const Napi::CallbackInfo& info) {
@@ -53,6 +60,35 @@ Napi::Value Generate(const Napi::CallbackInfo& info) {
     try {
         auto result = session.generate(prompt, maxTokens);
         return Napi::String::New(env, result.output.content);
+    } catch (const std::exception& e) {
+        Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
+        return env.Null();
+    }
+}
+
+Napi::Value GenerateWithReasoning(const Napi::CallbackInfo& info) {
+    auto env = info.Env();
+
+    if (!session.isLoaded()) {
+        Napi::Error::New(env, "No model loaded; call loadModel() first")
+            .ThrowAsJavaScriptException();
+        return env.Null();
+    }
+
+    if (info.Length() < 1 || !info[0].IsString()) {
+        Napi::TypeError::New(env, "Expected a prompt string").ThrowAsJavaScriptException();
+        return env.Null();
+    }
+
+    auto prompt = info[0].As<Napi::String>().Utf8Value();
+    unsigned int maxTokens = 128;
+
+    if (info.Length() > 1 && info[1].IsNumber())
+        maxTokens = info[1].As<Napi::Number>().Uint32Value();
+
+    try {
+        auto result = session.generate(prompt, maxTokens);
+        return MakeGenerationResult(env, result);
     } catch (const std::exception& e) {
         Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
         return env.Null();
@@ -120,6 +156,67 @@ Napi::Value GenerateChat(const Napi::CallbackInfo& info) {
     }
 }
 
+Napi::Value GenerateChatWithReasoning(const Napi::CallbackInfo& info) {
+    auto env = info.Env();
+
+    if (!session.isLoaded()) {
+        Napi::Error::New(env, "No model loaded; call loadModel() first")
+            .ThrowAsJavaScriptException();
+        return env.Null();
+    }
+
+    if (info.Length() < 1 || !info[0].IsArray()) {
+        Napi::TypeError::New(env, "Expected an array of chat messages").ThrowAsJavaScriptException();
+        return env.Null();
+    }
+
+    auto messagesValue = info[0].As<Napi::Array>();
+    std::vector<Message> messages;
+
+    for (uint32_t i = 0; i < messagesValue.Length(); ++i) {
+        Napi::Value item = messagesValue[i];
+
+        if (!item.IsObject()) {
+            Napi::TypeError::New(env, "Expected chat messages to be objects").ThrowAsJavaScriptException();
+            return env.Null();
+        }
+
+        auto object = item.As<Napi::Object>();
+        auto role = object.Get("role");
+        auto content = object.Get("content");
+
+        if (!role.IsString() || !content.IsString()) {
+            Napi::TypeError::New(env, "Expected chat message role and content to be strings").ThrowAsJavaScriptException();
+            return env.Null();
+        }
+
+        auto roleText = role.As<Napi::String>().Utf8Value();
+        auto contentText = content.As<Napi::String>().Utf8Value();
+
+        if (roleText == "user")
+            messages.emplace_back(Role::User, contentText);
+        else if (roleText == "assistant")
+            messages.emplace_back(Role::Assistant, contentText);
+        else {
+            Napi::TypeError::New(env, "Expected role to be 'user' or 'assistant'").ThrowAsJavaScriptException();
+            return env.Null();
+        }
+    }
+
+    unsigned int maxTokens = 128;
+
+    if (info.Length() > 1 && info[1].IsNumber())
+        maxTokens = info[1].As<Napi::Number>().Uint32Value();
+
+    try {
+        auto result = session.generateChat(messages, maxTokens);
+        return MakeGenerationResult(env, result);
+    } catch (const std::exception& e) {
+        Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
+        return env.Null();
+    }
+}
+
 Napi::Value SetSystemPrompt(const Napi::CallbackInfo& info) {
     auto env = info.Env();
 
@@ -157,7 +254,9 @@ Napi::Value IsLoaded(const Napi::CallbackInfo& info) {
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("loadModel", Napi::Function::New(env, LoadModel));
     exports.Set("generate", Napi::Function::New(env, Generate));
+    exports.Set("generateWithReasoning", Napi::Function::New(env, GenerateWithReasoning));
     exports.Set("generateChat", Napi::Function::New(env, GenerateChat));
+    exports.Set("generateChatWithReasoning", Napi::Function::New(env, GenerateChatWithReasoning));
     exports.Set("setSystemPrompt", Napi::Function::New(env, SetSystemPrompt));
     exports.Set("clearContext", Napi::Function::New(env, ClearContext));
     exports.Set("unloadModel", Napi::Function::New(env, UnloadModel));
