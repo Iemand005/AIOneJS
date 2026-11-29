@@ -1,1 +1,1 @@
-module.exports = require("./build/Release/AIOneNode.node");
+module.exports = require("../index.js");

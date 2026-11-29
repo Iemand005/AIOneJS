@@ -55,7 +55,7 @@ Napi::Value Generate(const Napi::CallbackInfo& info) {
 
     try {
         auto result = session.generate(prompt, maxTokens);
-        return Napi::String::New(env, result);
+        return Napi::String::New(env, result.output.content);
     } catch (const std::exception& e) {
         Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
         return env.Null();
