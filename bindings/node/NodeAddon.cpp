@@ -274,6 +274,12 @@ Napi::Value ClearContext(const Napi::CallbackInfo& info) {
     return env.Undefined();
 }
 
+Napi::Value GetGPUDeviceName(const Napi::CallbackInfo& info) {
+    auto env = info.Env();
+    std::string gpuName = getGPUDeviceName();
+    return Napi::String::New(env, gpuName);
+}
+
 Napi::Value UnloadModel(const Napi::CallbackInfo& info) {
     session.unloadModel();
     return info.Env().Undefined();
