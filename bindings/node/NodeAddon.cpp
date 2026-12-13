@@ -8,10 +8,26 @@
 #include <vector>
 
 #include "ModelSession.hpp"
+#include <ggml-backend.h>
 
 namespace {
 
 AIOne::ModelSession session;
+
+std::string getGPUDeviceName() {
+    ggml_backend_load_all();
+    int dev_count = ggml_backend_dev_count();
+    for (int i = 0; i < dev_count; ++i) {
+        ggml_backend_dev_t device = ggml_backend_dev_get(i);
+        ggml_backend_dev_props props{};
+        ggml_backend_dev_get_props(device, &props);
+        if (props.type == GGML_BACKEND_DEVICE_TYPE_GPU) {
+            return ggml_backend_dev_name(device);
+        }
+    }
+    return "No GPU device found";
+}
+
 
 void LogException(const char* operation, const std::exception& e) {
     std::ofstream log("aione-node-errors.log", std::ios::app);
@@ -274,6 +290,12 @@ Napi::Value ClearContext(const Napi::CallbackInfo& info) {
     return env.Undefined();
 }
 
+Napi::Value GetGPUDeviceName(const Napi::CallbackInfo& info) {
+    auto env = info.Env();
+    std::string gpuName = getGPUDeviceName();
+    return Napi::String::New(env, gpuName);
+}
+
 Napi::Value UnloadModel(const Napi::CallbackInfo& info) {
     session.unloadModel();
     return info.Env().Undefined();
@@ -285,6 +307,7 @@ Napi::Value IsLoaded(const Napi::CallbackInfo& info) {
 
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("loadModel", Napi::Function::New(env, LoadModel));
+    exports.Set("getGPUDeviceName", Napi::Function::New(env, GetGPUDeviceName));
     exports.Set("generate", Napi::Function::New(env, Generate));
     exports.Set("generateWithReasoning", Napi::Function::New(env, GenerateWithReasoning));
     exports.Set("generateChat", Napi::Function::New(env, GenerateChat));
