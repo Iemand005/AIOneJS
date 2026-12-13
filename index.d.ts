@@ -27,3 +27,9 @@ export function clearContext(): void;
 export function unloadModel(): void;
 
 export function isLoaded(): boolean;
+
+/**
+ * Returns a human-readable description of the compute device used for
+ * offloading, e.g. "NVIDIA GeForce RTX 4060 (8.0 GiB VRAM)".
+ */
+export function getGPUDeviceName(): string;

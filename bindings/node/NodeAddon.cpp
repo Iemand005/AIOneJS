@@ -276,7 +276,7 @@ Napi::Value ClearContext(const Napi::CallbackInfo& info) {
 
 Napi::Value GetGPUDeviceName(const Napi::CallbackInfo& info) {
     auto env = info.Env();
-    std::string gpuName = getGPUDeviceName();
+    std::string gpuName = session.getGPUDeviceName();
     return Napi::String::New(env, gpuName);
 }
 
@@ -300,6 +300,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("clearContext", Napi::Function::New(env, ClearContext));
     exports.Set("unloadModel", Napi::Function::New(env, UnloadModel));
     exports.Set("isLoaded", Napi::Function::New(env, IsLoaded));
+    exports.Set("getGPUDeviceName", Napi::Function::New(env, GetGPUDeviceName));
     return exports;
 }
 
