@@ -42,7 +42,24 @@ Napi::Value LoadModel(const Napi::CallbackInfo& info) {
     }
 
     try {
-        session.loadModel(info[0].As<Napi::String>().Utf8Value());
+        AIOne::LoadOptions loadOptions;
+        if (info.Length() > 1 && info[1].IsObject()) {
+            auto obj = info[1].As<Napi::Object>();
+            if (obj.Has("gpuLayers") && obj.Get("gpuLayers").IsNumber()) {
+                loadOptions.gpuLayers = obj.Get("gpuLayers").As<Napi::Number>().Int32Value();
+            }
+            if (obj.Has("contextLength") && obj.Get("contextLength").IsNumber()) {
+                loadOptions.contextLength = obj.Get("contextLength").As<Napi::Number>().Uint32Value();
+            }
+            if (obj.Has("noHost") && obj.Get("noHost").IsBoolean()) {
+                loadOptions.noHost = obj.Get("noHost").As<Napi::Boolean>().Value();
+            }
+        }
+
+        session.loadModelWithOptions(
+            info[0].As<Napi::String>().Utf8Value(),
+            loadOptions
+        );
     } catch (const std::exception& e) {
         LogException("native call", e);
         Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();

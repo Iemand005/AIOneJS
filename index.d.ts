@@ -1,4 +1,13 @@
-export function loadModel(path: string): void;
+export interface LoadOptions {
+    /** Number of layers to offload to the GPU. -1 = all. */
+    gpuLayers?: number;
+    /** Context length in tokens. */
+    contextLength?: number;
+    /** Do not keep a host copy of the model weights. */
+    noHost?: boolean;
+}
+
+export function loadModel(path: string, options?: LoadOptions): void;
 
 export function generate(prompt: string, maxTokens?: number): string;
 
